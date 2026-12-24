@@ -1,109 +1,146 @@
 # Storyboard specification
 
-The storyboard is a visual planning HTML file that serves as the source of truth for beat sequence, layout choices, and editorial copy.
+`storyboard.html` is the **single source of truth** for the entire scrollytelling piece. It embeds two machine-readable JSON blocks consumed directly by `scripts/build.py`:
 
-## BEATS data structure
+1. `<script type="application/json" id="design-system">` — theme polarity, typography, palette, frame style, and header settings.
+2. `<script type="application/json" id="beats-data">` — the ordered `BEATS` array of layouts, slide references, editorial copy, and rationales.
 
-The storyboard is driven by a `BEATS` array embedded as valid JSON inside a `<script type="application/json" id="beats-data">` tag. Each beat is an object with these fields:
+---
+
+## `#design-system` data structure
+
+```json
+{
+  "title": "Structure-First Dashboard Design",
+  "description": "An interactive scrollytelling walkthrough of using layout grids to design clear dashboards.",
+  "aesthetic": "Deep plum stage with crisp geometric headings, rose accents, and calm eased motion.",
+  "mode": "dark",
+  "frameStyle": "elevated",
+  "header": true,
+  "brandTitle": "Structure-First Design",
+  "backLabel": "Talks",
+  "backHref": "/talks/",
+  "slide_ext": "png",
+  "fonts_link": "<link href=\"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600&family=Source+Sans+3:wght@400;500&family=Inter:wght@500&display=swap\" rel=\"stylesheet\">",
+  "css_vars": {
+    "--bg": "#1e1a2e",
+    "--bg-hero": "#13071d",
+    "--surface": "#27213b",
+    "--text": "#f0ede6",
+    "--text-dim": "#b8b1a6",
+    "--text-faint": "#9a9390",
+    "--accent": "#e8a0bf",
+    "--accent-light": "#f0bdd4",
+    "--accent-ink": "#13071d",
+    "--font-display": "'Plus Jakarta Sans', sans-serif",
+    "--font-heading": "'Plus Jakarta Sans', sans-serif",
+    "--font-body": "'Source Sans 3', sans-serif",
+    "--font-eyebrow": "'Inter', sans-serif"
+  }
+}
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `title` | string | storyboard `<title>` | Document `<title>` and Beat 0 visually-hidden `<h1>` |
+| `description` | string | generic essay description | `<meta name="description">` |
+| `aesthetic` | string | omitted | Short aesthetic rationale rendered in `storyboard.html`'s design-system header |
+| `mode` | `"dark"` \| `"light"` | `"dark"` | Sets `data-theme`, polarity-aware shadows, and frosted glass surface |
+| `frameStyle` | `"elevated"` \| `"hairline"` \| `"flat"` | `"elevated"` | Controls slide stage shadows, hairlines, and frame radius |
+| `header` | boolean \| object | `true` | Translucent fixed top bar with centered section indicator; set `false` for a minimal floating section pill |
+| `brandTitle` | string | `title` | Left-aligned title inside the top header |
+| `brandHref` | string | omitted | Optional link URL for `brandTitle` |
+| `backLabel` / `backHref` | string | omitted | Optional right-aligned back link in the top header (e.g., `"Talks"` / `"/talks/"`) |
+| `slide_ext` | string | auto-detected | Default slide image extension (`"png"`, `"jpg"`, `"webp"`) |
+| `fonts_link` | string | scaffold default | Google Fonts `<link ...>` tag or stylesheet URL (`display=swap` added automatically) |
+| `css_vars` | object | mode defaults | Semantic CSS custom property overrides (see `references/build-guide.md`) |
+
+---
+
+## `#beats-data` (`BEATS`) structure
+
+Valid values for `type` (11 canonical types):
+`text-only`, `dramatic`, `brief`, `slide`, `cinematic`, `slide-overlay`, `crossfade`, `triptych`, `split-side`, `stacked`, `break`.
 
 | Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `section` | string | yes | Section name (e.g., "The problem", "How it works") |
-| `sn` | string | yes | Section number in roman numerals (e.g., "i", "ii", "iii") |
-| `type` | string | yes | Beat type key (see below) |
-| `slides` | number[] | yes | Array of slide numbers used in this beat. Empty `[]` for text-only beats |
-| `status` | string | yes | `"confirmed"` or `"proposed"` |
-| `headline` | string | yes | Display text (HTML allowed: `<em>` for emphasis). Empty string if none |
-| `body` | string | yes | Body text (HTML allowed). Newlines (`\n`) separate paragraphs. For crossfade beats, use `Caption 1:` / `Caption 2:` prefix pattern. For triptych beats, use `Panel 1:` / `Panel 2:` / `Panel 3:` prefix pattern. Empty string if none |
-| `alt` | string | yes | Image alt text for accessibility. Describe what the slide shows. Empty string for text-only/dramatic/brief beats |
-| `label` | string | no | Small-caps label for split-side and stacked beats (e.g., "The gap", "Stage 1"). Omit or empty string if not applicable |
-| `reversed` | boolean | no | For split-side beats only: `true` for text-left/image-right layout. Defaults to `false` (image-left/text-right) |
-| `rationale` | string | yes | Short editorial note explaining why this beat type was chosen for this content. Empty string for break beats |
-
-### Beat type keys
-
-Valid values for the `type` field: `text-only`, `dramatic`, `brief`, `slide`, `cinematic`, `crossfade`, `triptych`, `split-side`, `stacked`, `break`
-
-See `references/beat-types.md` for editorial guidance on when to use each type.
-
-### JSON format
-
-Use double quotes for all keys and string values (valid JSON). Use `\\n` for newlines within strings. HTML entities like `<em>` are allowed inside string values.
+|---|---|---|---|
+| `section` | string | yes | Section label shown in the top bar (e.g., `"The problem"`, `"The grid"`) |
+| `sn` | string | yes | Section number in roman numerals (e.g., `"i"`, `"ii"`, `"iii"`) |
+| `type` | string | yes | One of the 11 canonical beat types above |
+| `slides` | number[] | yes | 1-based slide numbers (`[]` for text/break, 1 for slide/overlay/split/stacked, 2 for crossfade, 3 for triptych) |
+| `status` | string | yes | `"proposed"` or `"confirmed"` (all non-break beats should be `"confirmed"` before build) |
+| `headline` | string | yes | Display headline (inline `<em>` allowed). Empty string if none |
+| `body` | string | yes | Body prose (inline `<em>` allowed). `\n` separates paragraphs. Use `Caption 1:` / `Caption 2:` for `crossfade` and `Panel 1:` / `Panel 2:` / `Panel 3:` for `triptych` |
+| `alt` | string \| string[] | yes | Accessible image description(s). Use `string` for single-slide beats, a 2-string array for `crossfade`, and a 3-string array for `triptych`. Empty string for text/break beats |
+| `label` | string | no | Eyebrow label for `split-side`, `stacked`, `slide-overlay`, or `triptych` (e.g., `"Anti-pattern 2"`) |
+| `labels` | string[] | no | For `crossfade` only: two segmented pill labels (e.g., `["12-column grid", "3 regions"]`). Defaults to `["Before", "After"]` |
+| `reversed` | boolean | no | For `split-side` only: `true` puts text on the left and slide on the right |
+| `ariaLabel` | string | no | Optional accessible `aria-label` override for visual sections |
+| `cta` | `{label, href}` | no | Optional closing action button on the final text beat (e.g., `{"label": "Explore more talks", "href": "/talks/"}`) |
+| `colophon` | string | no | Optional short provenance note rendered below the closing beat |
+| `rationale` | string | yes | Concise editorial reasoning for this beat type. Empty string for `break` beats |
 
 ### Example beat objects
-
-These examples come from a fictional product launch presentation for the scrollytelling generator itself — 24 slides about turning presentations into scrollytelling HTML.
 
 ```json
 [
   {
-    "section": "The problem", "sn": "i", "type": "text-only", "slides": [], "status": "confirmed",
-    "headline": "Every presentation has a <em>narrative</em>. The slide deck buries it.",
-    "body": "Speaker notes hold the connective tissue — the reasoning, the transitions, the moments where meaning lands. But in a deck, they're invisible. The audience sees slides. The story lives in the presenter's head.",
-    "alt": "",
-    "rationale": "Opening lede establishes the core tension (narrative exists but is trapped in slide format) before showing any visuals."
-  },
-  {
-    "section": "The problem", "sn": "i", "type": "slide", "slides": [3], "status": "confirmed",
+    "section": "Opening", "sn": "i", "type": "slide", "slides": [1], "status": "confirmed",
     "headline": "", "body": "",
-    "alt": "Chapter title slide reading 'What gets lost?' in large serif type on dark background",
-    "rationale": "Chapter title slide — full-screen, no caption. The typography on the slide does the work."
+    "alt": "Title slide: Designing dashboard layouts with a structure-first approach",
+    "rationale": "Beat 0 frameless hero slide opens cleanly on --bg-hero with eager LCP loading and scroll hint."
   },
   {
-    "section": "The solution", "sn": "ii", "type": "crossfade", "slides": [8, 9], "status": "proposed",
+    "section": "The problem", "sn": "ii", "type": "slide-overlay", "slides": [10], "status": "confirmed",
+    "label": "Anti-pattern 2",
+    "headline": "Four charts. Four equal boxes. <em>Zero hierarchy.</em>",
+    "body": "The quadrant layout is the default because it requires no decisions. Equal space communicates equal importance — and when everything is equally important, nothing is.",
+    "alt": "Dashboard with four equal-sized charts arranged in a 2x2 quadrant grid",
+    "rationale": "Slide-overlay keeps the 2x2 dashboard large while docking frosted commentary at the bottom with a hide/show toggle."
+  },
+  {
+    "section": "Grids in practice", "sn": "iii", "type": "crossfade", "slides": [16, 17], "status": "confirmed",
     "headline": "",
-    "body": "Caption 1: A slide deck. 24 slides, linear, static. The narrative lives in speaker notes no one reads.\nCaption 2: The same content as scrollytelling. The narrative <em>is</em> the experience — woven between full-screen visuals.",
-    "alt": "Before: 24-slide grid. After: scrollytelling with narrative woven between visuals",
-    "rationale": "Crossfade: both slides show the same content in different formats. The shared subject stays constant while the medium transforms."
+    "labels": ["12-column grid", "3 regions"],
+    "body": "Caption 1: The homepage overlaid with its 12-column grid. Every story and rail snaps cleanly to the columns.\nCaption 2: Grouped into three regions, the grid organizes lead headlines and sidebars. The scaffolding disappears; the hierarchy remains.",
+    "alt": [
+      "Homepage overlaid with a 12-column layout grid",
+      "Same homepage with shaded overlays grouping columns into three editorial regions"
+    ],
+    "rationale": "Crossfade locks the shared page in place while scroll or pills reveal how columns collapse into three regions."
   },
   {
-    "section": "How it works", "sn": "iii", "type": "triptych", "slides": [12, 15, 18], "status": "proposed",
+    "section": "The grid", "sn": "iii", "type": "triptych", "slides": [13, 14, 15], "status": "confirmed",
     "headline": "",
-    "body": "Panel 1: <em>Discover</em> — read the source material, map the narrative arc, identify structural patterns.\nPanel 2: <em>Storyboard</em> — plan every beat: layout type, editorial copy, pacing rhythm. A visual source of truth.\nPanel 3: <em>Build</em> — generate production HTML with scroll-driven animations, responsive layout, and cinematic transitions.",
-    "alt": "Three workflow stages: Discover, Storyboard, Build",
-    "rationale": "Triptych: three workflow stages are parallel concepts that benefit from side-by-side display. Staggered reveal creates left-to-right reading rhythm."
+    "body": "Panel 1: <em>The basic grid</em> — equal rows and columns. A starting point, but no real structure yet.\nPanel 2: <em>The column grid</em> — columns with gutters to group content into regions.\nPanel 3: <em>The modular grid</em> — intersecting columns and rows that build flexible modules.",
+    "alt": [
+      "Diagram of a basic uniform grid",
+      "Diagram of a column grid with vertical gutters",
+      "Diagram of a modular grid with columns and rows"
+    ],
+    "rationale": "Triptych compares three progressive grid types side by side with staggered reveal."
   },
   {
-    "section": "How it works", "sn": "iii", "type": "split-side", "slides": [16], "status": "proposed",
-    "headline": "The storyboard is the <em>source of truth</em>.",
-    "body": "Every beat is a card: layout type, slide reference, editorial copy, and a rationale explaining why this layout was chosen for this content. A rhythm strip across the top shows pacing at a glance — spot monotony before it reaches the reader.",
-    "alt": "Storyboard interface showing beat cards with type badges, thumbnails, and editorial copy",
-    "label": "Planning",
-    "rationale": "Split-side: the storyboard screenshot needs editorial narration alongside it. Side-by-side lets the reader study the UI while reading what each element means."
+    "section": "The transformation", "sn": "iv", "type": "stacked", "slides": [25], "status": "confirmed",
+    "label": "After",
+    "headline": "Second pass: design with a grid",
+    "body": "A three-column layout with a KPI banner at top, sparklines in a row, and detailed tables below. Every element has a deliberate size and position.\nThis is what happens when layout becomes a design decision instead of an afterthought.",
+    "alt": "Redesigned three-column dashboard with KPI banner, three sparklines, and two data tables",
+    "rationale": "Stacked gives the full redesigned dashboard maximum width above a 68ch left-aligned prose rail."
   },
   {
-    "section": "How it works", "sn": "iii", "type": "split-side", "slides": [18], "status": "proposed",
-    "headline": "From storyboard to <em>production HTML</em>.",
-    "body": "The build script reads the approved storyboard and assembles production-ready HTML — scroll-driven animations, responsive layout, cinematic transitions. One command, one file.",
-    "alt": "Split view: HTML code on left, rendered scrollytelling preview on right",
-    "label": "Build",
-    "reversed": true,
-    "rationale": "Split-side reversed: code-on-right, text-on-left varies the rhythm from the previous split-side beat."
-  },
-  {
-    "section": "The result", "sn": "iv", "type": "dramatic", "slides": [], "status": "proposed",
-    "headline": "The presentation had a story all along. Now the <em>reader</em> can experience it.",
-    "body": "", "alt": "",
-    "rationale": "Dramatic text: the thesis restated as resolution. Gold italic, large type — this is the emotional peak before the closing."
-  },
-  {
-    "section": "How it works", "sn": "iii", "type": "break", "slides": [], "status": "proposed",
-    "headline": "", "body": "", "alt": "", "rationale": ""
+    "section": "Close", "sn": "v", "type": "text-only", "slides": [], "status": "confirmed",
+    "headline": "Structure first. Everything else follows.",
+    "body": "Start with a grid. Decide what matters most and give it the space it deserves.",
+    "alt": "",
+    "cta": { "label": "Explore more talks", "href": "/talks/" },
+    "colophon": "Adapted from presentation slides into an interactive scrollytelling essay.",
+    "rationale": "Closing synthesis resolves the thesis with an optional CTA and colophon."
   }
 ]
 ```
 
-## Section-by-section support
+## Section-by-section & reverse-engineering workflows
 
-Storyboards can be generated incrementally:
-- Each section storyboard includes its own rhythm strip for that section
-- When all sections are complete, a combined full storyboard shows the entire piece
-- The BEATS array can be extended section by section without rebuilding
-
-## Reverse-engineering from existing HTML
-
-When an HTML build already exists, the storyboard can be created from it:
-1. Read the HTML, identify each beat element by CSS class
-2. Extract: beat type, slide references, editorial copy, section grouping
-3. Generate BEATS array entries with status `"confirmed"` for each extracted beat
-4. Render the storyboard from the reconstructed array
+- **Incremental storyboards:** For decks exceeding ~35 beats, split into `storyboard-s1.html`, `storyboard-s2.html`, etc., then combine into one `storyboard.html` before the final build.
+- **Reverse-engineering from HTML:** Read existing beat sections by class name, reconstruct `#beats-data` with `"status": "confirmed"` and `#design-system` from `:root` tokens, and save into `storyboard.html`.

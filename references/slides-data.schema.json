@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lmanheim/scrollytelling-generator/references/slides-data.schema.json",
+  "title": "Scrollytelling Slides Data",
+  "description": "Optional structured metadata for extracted presentation slides. Only slide number and relative image path are required per slide.",
+  "type": "object",
+  "required": ["slides"],
+  "additionalProperties": true,
+  "properties": {
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["number", "image"],
+        "additionalProperties": true,
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based slide index."
+          },
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to the slide image relative to the project directory (e.g., 'slides/slide-001.png')."
+          },
+          "title": {
+            "type": "string",
+            "description": "Detected slide title or heading."
+          },
+          "text_content": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Body text blocks extracted from the slide."
+          },
+          "speaker_notes": {
+            "type": "string",
+            "description": "Presenter notes for this slide."
+          },
+          "has_images": {
+            "type": "boolean",
+            "description": "Whether the slide contains embedded images or pictures."
+          },
+          "layout_name": {
+            "type": "string",
+            "description": "Source presentation layout name, if known."
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "slide_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_mode": {
+          "type": "string",
+          "enum": ["images", "pdf", "pptx"]
+        },
+        "image_format": {
+          "type": "string",
+          "enum": ["png", "jpg", "jpeg", "webp", "mixed"]
+        },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "width": { "type": ["number", "null"] },
+            "height": { "type": ["number", "null"] }
+          }
+        },
+        "has_speaker_notes": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

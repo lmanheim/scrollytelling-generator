@@ -1,36 +1,177 @@
 # Build guide
 
-Conceptual reference for the build phase. The source of truth for all CSS and JS is `templates/base-scaffold.html` — this guide covers only what Claude needs to know to customize and run the build.
+Reference for customizing visual design systems and running `scripts/build.py`. Do not read `scripts/build.py` into context — run it via CLI.
 
-## Technical constraints
+## Single source of truth: `#design-system`
 
-- **HTML/CSS/JS only.** No frameworks, no build tools, no dependencies
-- **Google Fonts** for typography (loaded via `<link>` in `<head>`)
-- **Single file.** The entire scrollytelling piece lives in one `.html` file
-- **Images** referenced at relative paths (e.g., `slides/slide-NNN.jpg`)
+`scripts/build.py` reads `<script type="application/json" id="design-system">` directly from `storyboard.html` and injects typography, surface polarity (`dark` or `light`), semantic color tokens, `frameStyle`, and header settings into `templates/base-scaffold.html`.
 
-## Customization points
+All frosted glass bands, translucent header backdrops, hairlines, and elevation shadows derive automatically from semantic tokens via `color-mix(in srgb, ...)` — never hardcode `rgba(...)` palette values.
 
-The scaffold has two areas to customize per project, both clearly marked with `REPLACE` comments:
+### Semantic CSS tokens
 
-1. **Google Fonts `<link>`** — swap to the project's font families
-2. **`:root` CSS variables** — set the project's palette and typography tokens:
-   - `--bg`, `--text`, `--text-dim`, `--text-faint` — background and text hierarchy
-   - `--gold`, `--gold-light`, `--gold-dim` — accent color at full, light, and low-opacity
-   - `--serif`, `--body` — display and body font stacks
+| Token | Role |
+|---|---|
+| `--bg` | Primary page canvas |
+| `--bg-hero` | Opening hero backdrop (transitions smoothly into `--bg`) & dark-mode glass base |
+| `--surface` | Elevated surface & light-mode glass base |
+| `--text` / `--text-dim` / `--text-faint` | Primary, secondary, and muted ink (`--text-faint` must maintain >= 4.5:1 WCAG AA contrast) |
+| `--accent` / `--accent-light` | Primary accent and emphasis tint |
+| `--accent-ink` | High-contrast ink rendered *on top* of `--accent` fills (active pills, CTA hover, skip link) |
+| `--border` / `--shadow-color` | Hairline border and shadow base color |
+| `--font-display` / `--font-heading` / `--font-body` / `--font-eyebrow` | Typography roles |
+| `--radius-frame` | Slide stage corner radius (default `8px`, `0px` under `frameStyle: "flat"`) |
 
-Everything else in the scaffold (beat type CSS, animations, scroll handlers, responsive rules) is stable infrastructure that works without modification.
+---
 
-## Responsive approach
+## Starter aesthetic presets
 
-Single breakpoint at `max-width: 900px`. Split layouts stack vertically, triptych becomes single column, section indicator is hidden. No per-project responsive work needed — it's handled by the scaffold.
+Use these during Explore to propose genuinely distinct visual worlds — mix dark and light options rather than defaulting to one palette.
 
-## Build script
+### 1. Dark Cinema Stage (`mode: "dark"`, `frameStyle: "elevated"`)
+Warm obsidian theater with muted brass accents and literary serifs — ideal for storytelling, design history, and photography-rich decks.
 
-`scripts/build.py` reads the BEATS JSON from the storyboard and assembles final HTML:
-
+```json
+{
+  "mode": "dark",
+  "frameStyle": "elevated",
+  "fonts_link": "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=DM+Mono:wght@400;500&display=swap",
+  "css_vars": {
+    "--bg": "#12101a",
+    "--bg-hero": "#0a0810",
+    "--surface": "#1a1724",
+    "--text": "#f0ede6",
+    "--text-dim": "#b8b1a6",
+    "--text-faint": "#9a9390",
+    "--accent": "#d4a359",
+    "--accent-light": "#e8c688",
+    "--accent-ink": "#0a0810",
+    "--font-display": "'Instrument Serif', Georgia, serif",
+    "--font-heading": "'Instrument Serif', Georgia, serif",
+    "--font-body": "'Literata', Georgia, serif",
+    "--font-eyebrow": "'DM Mono', monospace"
+  }
+}
 ```
-python3 ~/.claude/skills/scrollytelling-generator/scripts/build.py storyboard.html --output scrollytelling.html --scaffold base-scaffold-custom.html
+
+### 2. Deep Plum / Slate Stage (`mode: "dark"`, `frameStyle: "elevated"`)
+Contemporary conference-talk stage with crisp geometric headings and warm rose accents — frames bright UI and dashboard slides cleanly.
+
+```json
+{
+  "mode": "dark",
+  "frameStyle": "elevated",
+  "fonts_link": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600&family=Source+Sans+3:wght@400;500&family=Inter:wght@500&display=swap",
+  "css_vars": {
+    "--bg": "#1e1a2e",
+    "--bg-hero": "#13071d",
+    "--surface": "#27213b",
+    "--text": "#f0ede6",
+    "--text-dim": "#b8b1a6",
+    "--text-faint": "#9a9390",
+    "--accent": "#e8a0bf",
+    "--accent-light": "#f0bdd4",
+    "--accent-ink": "#13071d",
+    "--font-display": "'Plus Jakarta Sans', sans-serif",
+    "--font-heading": "'Plus Jakarta Sans', sans-serif",
+    "--font-body": "'Source Sans 3', sans-serif",
+    "--font-eyebrow": "'Inter', sans-serif"
+  }
+}
 ```
 
-The script handles all structural HTML generation — it is deterministic and produces correct output for all beat types. **Do NOT read `build.py`** — just run it. Reading the script wastes context budget on implementation details Claude doesn't need. Claude's role in build is: customize the scaffold's design tokens, run the script, review the output.
+### 3. Warm Editorial Paper (`mode: "light"`, `frameStyle: "elevated"`)
+Sunlit magazine essay aesthetic on warm rag paper with terracotta ink — ideal for essays, research narratives, and light-canvas decks.
+
+```json
+{
+  "mode": "light",
+  "frameStyle": "elevated",
+  "fonts_link": "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap",
+  "css_vars": {
+    "--bg": "#f6f3ec",
+    "--bg-hero": "#ebe5d8",
+    "--surface": "#fffdf9",
+    "--text": "#1d1a16",
+    "--text-dim": "#4d463e",
+    "--text-faint": "#665e54",
+    "--accent": "#9e4324",
+    "--accent-light": "#7e3218",
+    "--accent-ink": "#fffdf9",
+    "--font-display": "'Newsreader', Georgia, serif",
+    "--font-heading": "'Newsreader', Georgia, serif",
+    "--font-body": "'Source Serif 4', Georgia, serif",
+    "--font-eyebrow": "'IBM Plex Mono', monospace"
+  }
+}
+```
+
+### 4. Swiss Minimal (`mode: "light"`, `frameStyle: "hairline"`)
+Gallery-clean off-white grid with cobalt ink and hairline slide frames — ideal for product engineering, data architecture, and systems talks.
+
+```json
+{
+  "mode": "light",
+  "frameStyle": "hairline",
+  "fonts_link": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap",
+  "css_vars": {
+    "--bg": "#f8f9fa",
+    "--bg-hero": "#eef1f4",
+    "--surface": "#ffffff",
+    "--text": "#111318",
+    "--text-dim": "#434954",
+    "--text-faint": "#5c6472",
+    "--accent": "#1d4ed8",
+    "--accent-light": "#1e40af",
+    "--accent-ink": "#ffffff",
+    "--radius-frame": "4px",
+    "--font-display": "'Space Grotesk', sans-serif",
+    "--font-heading": "'Space Grotesk', sans-serif",
+    "--font-body": "'IBM Plex Sans', sans-serif",
+    "--font-eyebrow": "'IBM Plex Mono', monospace"
+  }
+}
+```
+
+---
+
+## CLI usage (`scripts/build.py`)
+
+### 1. Validate storyboard structure & image paths
+
+```bash
+python3 <skill-dir>/scripts/build.py storyboard.html --validate
+```
+
+Checks all 11 beat types, slide counts, slide files on disk (auto-detecting `.png`/`.jpg`/`.jpeg`/`.webp` or reading `slides-data.json`), alt text arrays, `#design-system` validity, consecutive beat-type runs, and unconfirmed beats.
+
+### 2. Build standalone HTML (default)
+
+```bash
+python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.html
+```
+
+Produces one self-contained HTML file with zero runtime dependencies, referencing relative `slides/` images.
+
+**Custom scaffold escape hatch:** If a project needs custom HTML structure or CSS rules beyond `#design-system` tokens, copy `<skill-dir>/templates/base-scaffold.html` into the project directory, edit the copy, and pass `--scaffold`:
+
+```bash
+python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.html --scaffold base-scaffold-custom.html
+```
+
+### 3. Build an Astro page (`--format astro`)
+
+Generates a clean `.astro` page importing `{ Picture } from 'astro:assets'`, `ScrollytellingLayout`, and unique sorted `slideNNN` image assets:
+
+```bash
+python3 <skill-dir>/scripts/build.py storyboard.html \
+  --format astro \
+  --output src/pages/talks/my-talk.astro \
+  --title "My Talk Title" \
+  --description "One-sentence summary for meta tags." \
+  --layout-import "../../layouts/ScrollytellingLayout.astro" \
+  --slides-import "../../assets/slides/my-talk" \
+  --slide-ext png
+```
+
+Optional overrides (`--title`, `--description`, `--slide-ext`) work in both `html` and `astro` modes.
