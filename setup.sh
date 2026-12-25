@@ -13,9 +13,15 @@ VENV_DIR="$SCRIPT_DIR/scripts/.venv"
 echo "Setting up scrollytelling-generator..."
 echo ""
 
-# Check Python (required for extract.py and build.py)
+# Check Python 3.8+ (required for extract.py and build.py)
 if ! command -v python3 &>/dev/null; then
   echo "Error: Python 3.8+ is required. Install it and re-run."
+  exit 1
+fi
+
+if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)'; then
+  PY_VERSION=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+  echo "Error: Python 3.8+ is required (found Python $PY_VERSION)."
   exit 1
 fi
 
@@ -52,6 +58,7 @@ else
   if python3 -m venv "$VENV_DIR" && "$VENV_DIR/bin/pip" install --quiet python-pptx; then
     echo "[ok] Installed python-pptx in scripts/.venv/"
   else
+    rm -rf "$VENV_DIR"
     echo "[warn] Could not install python-pptx (offline or missing pip)."
     echo "       Image-folder and PDF workflows still work without it."
   fi

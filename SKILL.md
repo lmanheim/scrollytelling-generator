@@ -57,7 +57,7 @@ If artifacts exist for a different source deck, treat as Fresh. Confirm the sour
 
 - **Editorial first:** The goal is a presentation's narrative working as a *reading experience*, never a slide viewer. Treat `text-only`, `dramatic`, and `brief` beats as first-class narrative tissue.
 - **Strong opinions, held loosely:** Explain editorial reasoning behind layout choices so the user can evaluate judgment, not just visuals. Keep rationales concise.
-- **Context discipline:** Slide images dominate token cost. Isolate full-deck visual inspection in Discover; Explore reads 8–10 candidate slides; Storyboard reads 0–3 slides only to verify visual details.
+- **Context discipline:** Slide images dominate token cost. Isolate full-deck visual inspection in Discover; Explore reads 8–10 candidate slides; Storyboard reads 0–3 slides only to verify visual details. Copy `storyboard-scaffold.html` and populate its JSON blocks rather than reading the full template or built HTML into context.
 - **Clear decision points:** Pause at each phase checkpoint with concise, structured choices so the user can steer voice, aesthetic polarity (dark or light), and beat pacing.
 - **Deterministic assembly:** Run `scripts/build.py` rather than hand-writing final HTML. Do not read `extract.py` or `build.py` into context.
 
@@ -81,7 +81,7 @@ If artifacts exist for a different source deck, treat as Fresh. Confirm the sour
 1. **Read `discover-analysis.md`**, `references/beat-types.md`, and `references/build-guide.md`.
 2. **Checkpoint A — Design system:** Ask whether the user has an existing design system to reuse. Otherwise, propose 2–3 genuinely distinct aesthetic directions — varying surface polarity (`dark` vs. `light`), typography pairings, accent palette, and `frameStyle` (`elevated`, `hairline`, or `flat`) from `references/build-guide.md`. Confirm direction before mapping slides.
 3. **Selective visual mapping:** Read only the 8–10 candidate slide images flagged in `discover-analysis.md` and propose representative beat-type assignments with concise reasoning.
-4. **Checkpoint B — Proof-of-concept:** Populate a mini storyboard (or temporary `#beats-data` + `#design-system` copy of `templates/storyboard-scaffold.html`) grouping representative beat types side-by-side, and compile it into `explore-test.html` via `python3 <skill-dir>/scripts/build.py <mini-storyboard>.html --output explore-test.html` (never hand-write the HTML shell). Iterate until the visual world and layout vocabulary feel right.
+4. **Checkpoint B — Proof-of-concept:** Copy `templates/storyboard-scaffold.html` to `explore-storyboard.html`, populate `#design-system` and representative beats grouping similar beat types side-by-side, and compile it via `python3 <skill-dir>/scripts/build.py explore-storyboard.html --output explore-test.html` (never hand-write the HTML shell). Iterate until the visual world and layout vocabulary feel right.
 
 ## Phase 3: Storyboard
 

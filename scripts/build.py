@@ -88,8 +88,9 @@ def is_valid_slide_num(value):
 class SlideResolver:
     """Resolve slide numbers to relative paths across png/jpg/jpeg/webp (with arbitrary filename fallback)."""
 
-    def __init__(self, base_dir=None, slide_ext=None):
+    def __init__(self, base_dir=None, slide_ext=None, output_dir=None):
         self.base_dir = base_dir
+        self.output_dir = output_dir
         self.explicit_ext = slide_ext.lstrip(".") if slide_ext else None
         self.manifest = {}
         self.folder_index = {}
@@ -129,8 +130,8 @@ class SlideResolver:
                 except OSError:
                     pass
 
-    def path(self, n):
-        """Return relative slide image path for standalone HTML (e.g., slides/slide-001.png)."""
+    def rel_path(self, n):
+        """Return slide path relative to base_dir (for filesystem validation)."""
         if not is_valid_slide_num(n):
             return f"slides/slide-{n}.{self.default_ext}"
 
@@ -146,6 +147,14 @@ class SlideResolver:
                 return self.folder_index[n]
 
         return f"slides/slide-{n:03d}.{self.default_ext}"
+
+    def path(self, n):
+        """Return slide src path adjusted relative to output_dir (using POSIX slashes)."""
+        rel = self.rel_path(n)
+        if self.base_dir and self.output_dir:
+            abs_img = os.path.join(self.base_dir, rel)
+            rel = os.path.relpath(abs_img, self.output_dir)
+        return rel.replace(os.sep, "/")
 
 
 # ── Extraction helpers ──
@@ -199,30 +208,48 @@ def parse_body_paragraphs(body):
 
 
 def parse_captions(body):
-    """Parse 'Caption 1: ...' / 'Caption 2: ...' from crossfade body text."""
+    """Parse 'Caption 1: ...' / 'Caption 2: ...' (including bold markers and multiline blocks)."""
     paragraphs = parse_body_paragraphs(body)
-    cap1, cap2 = "", ""
+    buckets = {1: [], 2: []}
+    active = None
+    marker_re = re.compile(r"^(?:\*\*|<strong>)?\s*Caption\s*([12])\s*:\s*(?:\*\*|</strong>)?\s*(.*)$", re.IGNORECASE)
     for p in paragraphs:
-        if re.match(r"^Caption\s*1\s*:", p, re.IGNORECASE):
-            cap1 = re.sub(r"^Caption\s*1\s*:\s*", "", p, flags=re.IGNORECASE).strip()
-        elif re.match(r"^Caption\s*2\s*:", p, re.IGNORECASE):
-            cap2 = re.sub(r"^Caption\s*2\s*:\s*", "", p, flags=re.IGNORECASE).strip()
+        match = marker_re.match(p)
+        if match:
+            active = int(match.group(1))
+            rest = match.group(2).strip()
+            if rest:
+                buckets[active].append(rest)
+        elif active is not None:
+            buckets[active].append(p)
+    cap1 = " ".join(buckets[1]).strip()
+    cap2 = " ".join(buckets[2]).strip()
     if not cap1 and not cap2 and len(paragraphs) >= 2:
         cap1, cap2 = paragraphs[0], paragraphs[1]
     return cap1, cap2
 
 
 def parse_panels(body):
-    """Parse 'Panel 1: ...' / 'Panel 2: ...' / 'Panel 3: ...' from triptych body text."""
+    """Parse 'Panel 1: ...' / 'Panel 2: ...' / 'Panel 3: ...' (including bold markers and multiline blocks)."""
     paragraphs = parse_body_paragraphs(body)
-    panels = []
+    buckets = {}
+    active = None
+    marker_re = re.compile(r"^(?:\*\*|<strong>)?\s*Panel\s*([1-3])\s*:\s*(?:\*\*|</strong>)?\s*(.*)$", re.IGNORECASE)
     for p in paragraphs:
-        match = re.match(r"^Panel\s*[1-3]\s*:\s*(.*)$", p, re.IGNORECASE)
+        match = marker_re.match(p)
         if match:
-            panels.append(match.group(1).strip())
-    if not panels and paragraphs:
-        panels = paragraphs[:3]
-    return panels
+            active = int(match.group(1))
+            buckets.setdefault(active, [])
+            rest = match.group(2).strip()
+            if rest:
+                buckets[active].append(rest)
+        elif active is not None:
+            buckets[active].append(p)
+    if buckets:
+        return [" ".join(buckets.get(i, [])).strip() for i in (1, 2, 3) if i in buckets]
+    if paragraphs:
+        return paragraphs[:3]
+    return []
 
 
 def resolve_crossfade_alts(beat):
@@ -894,7 +921,7 @@ def validate_storyboard(beats, design_system, ds_error, resolver, base_dir=None)
                         issues.append(f"ERROR: Beat {i} ({beat_id}) has non-integer slide reference {s!r} (expected positive integer)")
                         continue
                     if base_dir:
-                        rel = resolver.path(s)
+                        rel = resolver.rel_path(s)
                         img_path = os.path.join(base_dir, rel)
                         if not os.path.isfile(img_path):
                             issues.append(f"ERROR: Beat {i} ({beat_id}) references slide {s} but {rel} not found")
@@ -906,6 +933,16 @@ def validate_storyboard(beats, design_system, ds_error, resolver, base_dir=None)
                 issues.append(f"WARNING: Beat {i} ({beat_id}) crossfade alt array has fewer than 2 entries")
             elif beat_type == "triptych" and isinstance(alt, list) and len(alt) < 3:
                 issues.append(f"WARNING: Beat {i} ({beat_id}) triptych alt array has fewer than 3 entries")
+
+        if beat_type == "crossfade" and str(beat.get("body", "")).strip():
+            cap1, cap2 = parse_captions(beat.get("body", ""))
+            if not cap1 or not cap2:
+                issues.append(f"WARNING: Beat {i} ({beat_id}) crossfade body should provide both 'Caption 1:' and 'Caption 2:'")
+
+        if beat_type == "triptych" and str(beat.get("body", "")).strip():
+            panels = parse_panels(beat.get("body", ""))
+            if len(panels) < 3:
+                issues.append(f"WARNING: Beat {i} ({beat_id}) triptych body parsed {len(panels)} panel caption(s); expected 3 ('Panel 1:'..'Panel 3:')")
 
         if beat_type == "slide-overlay" and not beat.get("headline") and not beat.get("body"):
             issues.append(f"WARNING: Beat {i} ({beat_id}) type 'slide-overlay' has no headline or body commentary")
@@ -996,6 +1033,10 @@ def main():
         print(f"Warning: {proposed} beats are still 'proposed'. Consider confirming all beats before building.", file=sys.stderr)
 
     output_path = args.output or os.path.join(storyboard_dir, "scrollytelling.html")
+    output_dir = os.path.dirname(os.path.abspath(output_path))
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+    resolver = SlideResolver(base_dir=storyboard_dir, slide_ext=effective_ext, output_dir=output_dir)
     scaffold_path = args.scaffold if args.scaffold else DEFAULT_SCAFFOLD
     if ds:
         print(f"Applying design system from storyboard (mode={ds.get('mode', 'dark')}, frame={ds.get('frameStyle', 'elevated')}).", file=sys.stderr)

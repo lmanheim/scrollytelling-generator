@@ -657,6 +657,15 @@ function cleanFontName(stack) {
 }
 
 function renderDesignSystem() {
+  if (DESIGN_SYSTEM.title) {
+    const titleEl = document.querySelector('.project-title');
+    if (titleEl && titleEl.textContent.indexOf('Project Title') !== -1) {
+      titleEl.innerHTML = 'Storyboard: <em>' + escapeHTML(DESIGN_SYSTEM.title) + '</em>';
+    }
+    if (document.title.indexOf('Project Title') !== -1) {
+      document.title = 'Storyboard — ' + DESIGN_SYSTEM.title;
+    }
+  }
   const dsEl = document.getElementById('nav-design-system');
   if (!dsEl) return;
   const vars = DESIGN_SYSTEM.css_vars || {};
@@ -836,7 +845,7 @@ function render() {
         (slidesRef ? '<span class="beat-slides-ref">' + escapeHTML(slidesRef) + '</span>' : '') +
         '<span class="beat-status ' + statusCls + '">' + escapeHTML(statusCls) + '</span>' +
       '</div>' +
-      '<div class="beat-body">' +
+      '<div class="beat-body' + (thumbHTML ? '' : ' no-thumb') + '">' +
         thumbHTML +
         '<div class="beat-content">' + contentHTML + '</div>' +
       '</div>' +

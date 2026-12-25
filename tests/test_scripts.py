@@ -128,6 +128,39 @@ class TestBuildScript(unittest.TestCase):
             self.assertNotIn("Traceback", res2.stderr)
             self.assertIn("non-integer slide reference", res2.stderr)
 
+    def test_nested_output_paths_and_bold_multiline_captions(self):
+        """Nested --output auto-creates dirs, rewrites relative slide paths, and parses **Caption N:**."""
+        with tempfile.TemporaryDirectory() as tmp:
+            slides_dir = os.path.join(tmp, "slides")
+            os.makedirs(slides_dir)
+            for i in (1, 2):
+                with open(os.path.join(slides_dir, f"slide-00{i}.png"), "wb") as f:
+                    f.write(b"stub")
+
+            beats = [
+                {"section": "Compare", "sn": "i", "type": "crossfade", "slides": [1, 2], "status": "confirmed",
+                 "headline": "", "alt": ["Before", "After"],
+                 "body": "**Caption 1:** First line\ncontinued thought.\n**Caption 2:** Second view."}
+            ]
+            sb = write_storyboard(tmp, beats, {"title": "Nested"})
+            nested_out = os.path.join(tmp, "dist", "essay.html")
+            res = subprocess.run([sys.executable, BUILD_PY, sb, "--output", nested_out], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            with open(nested_out, encoding="utf-8") as f:
+                html = f.read()
+            self.assertIn('src="../slides/slide-001.png"', html)
+            self.assertIn("First line continued thought.", html)
+            self.assertIn("Second view.", html)
+
+            # Unparsed crossfade body emits a validation warning
+            sb_warn = write_storyboard(tmp, [
+                {"section": "Compare", "sn": "i", "type": "crossfade", "slides": [1, 2], "status": "confirmed",
+                 "headline": "", "alt": ["A", "B"], "body": "Only one unlabelled paragraph."}
+            ])
+            val = subprocess.run([sys.executable, BUILD_PY, sb_warn, "--validate"], capture_output=True, text=True)
+            self.assertEqual(val.returncode, 0)
+            self.assertIn("Caption 1:", val.stderr)
+
 
 class TestExtractScript(unittest.TestCase):
     def test_markdown_notes_preserve_empty_slides_and_strip_frontmatter(self):
@@ -178,6 +211,40 @@ class TestExtractScript(unittest.TestCase):
             ):
                 with open(os.path.join(out_dir, "slides", out_name), "rb") as f:
                     self.assertEqual(f.read(), expected)
+
+            # Re-exporting a shorter deck removes stale slide-003.png
+            os.remove(os.path.join(src_dir, "slide-10.png"))
+            res2 = subprocess.run([sys.executable, EXTRACT_PY, src_dir, "--output-dir", out_dir], capture_output=True, text=True)
+            self.assertEqual(res2.returncode, 0, res2.stderr)
+            self.assertFalse(os.path.exists(os.path.join(out_dir, "slides", "slide-003.png")))
+
+    def test_pptx_recursive_group_and_table_extraction(self):
+        """collect_pptx_shapes recurses into grouped shapes and tables."""
+        class FakeTextFrame:
+            def __init__(self, text):
+                self.text = text
+
+        class FakeShape:
+            def __init__(self, text="", shape_type=1, sub_shapes=None, rows=None):
+                self.shape_type = shape_type
+                self.has_text_frame = bool(text)
+                self.text_frame = FakeTextFrame(text) if text else None
+                self.shapes = sub_shapes
+                self.has_table = rows is not None
+                if rows is not None:
+                    self.table = type("T", (), {
+                        "rows": [type("R", (), {"cells": [type("C", (), {"text": c})() for c in r]})() for r in rows]
+                    })()
+
+        shapes = [
+            FakeShape(text="Slide Title"),
+            FakeShape(shape_type=6, sub_shapes=[FakeShape(text="Grouped callout"), FakeShape(shape_type=13)]),
+            FakeShape(rows=[["Col A", "Col B"], ["1", "2"]]),
+        ]
+        title, text_content, has_images = extract_mod.collect_pptx_shapes(shapes)
+        self.assertEqual(title, "Slide Title")
+        self.assertEqual(text_content, ["Grouped callout", "Col A | Col B\n1 | 2"])
+        self.assertTrue(has_images)
 
 
 if __name__ == "__main__":

@@ -27,9 +27,13 @@ Check whether `{{PROJECT_DIR}}/slides/` already contains exported slide images (
     ```bash
     python3 "{{SKILL_DIR}}/scripts/extract.py" "{{SOURCE_PATH}}" --output-dir "{{PROJECT_DIR}}"
     ```
-  - For a **PPTX deck** (uses the optional venv if present):
+  - For a **PPTX deck** (uses the optional venv if present, otherwise falls back to `python3`):
     ```bash
-    "{{SKILL_DIR}}/scripts/.venv/bin/python3" "{{SKILL_DIR}}/scripts/extract.py" "{{SOURCE_PATH}}" --output-dir "{{PROJECT_DIR}}"
+    if [ -x "{{SKILL_DIR}}/scripts/.venv/bin/python3" ]; then
+      "{{SKILL_DIR}}/scripts/.venv/bin/python3" "{{SKILL_DIR}}/scripts/extract.py" "{{SOURCE_PATH}}" --output-dir "{{PROJECT_DIR}}"
+    else
+      python3 "{{SKILL_DIR}}/scripts/extract.py" "{{SOURCE_PATH}}" --output-dir "{{PROJECT_DIR}}"
+    fi
     ```
   - Append `--notes "{{NOTES_PATH}}"` if a separate Markdown notes file was provided.
 

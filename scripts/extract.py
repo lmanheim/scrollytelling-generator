@@ -171,9 +171,23 @@ def check_pptx_dependencies():
         sys.exit(1)
 
 
+def clean_stale_slides(slides_dir):
+    """Remove previously exported slide-NNN.<ext> files so shorter re-exports don't leave phantoms."""
+    if not os.path.isdir(slides_dir):
+        return
+    stale_re = re.compile(r"^slide-\d{3,}\.(png|jpg|jpeg|webp)$", re.IGNORECASE)
+    for fname in os.listdir(slides_dir):
+        if stale_re.match(fname):
+            try:
+                os.remove(os.path.join(slides_dir, fname))
+            except OSError:
+                pass
+
+
 def pdf_to_images(pdf_path, slides_dir, img_format="png", dpi=150):
     """Convert PDF pages to individual PNG or JPG files."""
     os.makedirs(slides_dir, exist_ok=True)
+    clean_stale_slides(slides_dir)
     ext = "jpg" if img_format == "jpg" else "png"
 
     if shutil.which("pdftoppm"):
@@ -192,6 +206,9 @@ def pdf_to_images(pdf_path, slides_dir, img_format="png", dpi=150):
                 (f for f in os.listdir(img_tmp) if f.lower().endswith(f".{ext}")),
                 key=natural_sort_key,
             )
+            if not exported:
+                print(f"Error: PDF export produced 0 slide images from {pdf_path}.", file=sys.stderr)
+                sys.exit(1)
             image_paths = []
             for i, fname in enumerate(exported, 1):
                 dst_name = f"slide-{i:03d}.{ext}"
@@ -208,6 +225,9 @@ def pdf_to_images(pdf_path, slides_dir, img_format="png", dpi=150):
 
         pil_fmt = "JPEG" if ext == "jpg" else "PNG"
         images = convert_from_path(pdf_path, dpi=dpi, fmt=pil_fmt.lower())
+        if not images:
+            print(f"Error: PDF export produced 0 slide images from {pdf_path}.", file=sys.stderr)
+            sys.exit(1)
         image_paths = []
         for i, img in enumerate(images, 1):
             dst_name = f"slide-{i:03d}.{ext}"
@@ -270,9 +290,10 @@ def extract_from_image_folder(source_dir, output_dir, notes_map):
         )
         sys.exit(1)
 
-    in_place = src_abs == dst_abs
+    in_place = os.path.realpath(src_abs) == os.path.realpath(dst_abs)
     if not in_place:
         os.makedirs(dst_abs, exist_ok=True)
+        clean_stale_slides(dst_abs)
 
     slides = []
     exts = set()
@@ -353,6 +374,54 @@ def is_slide_hidden(slide):
     return str(element.get("show", "1")).lower() in ("0", "false")
 
 
+def collect_pptx_shapes(shapes):
+    """Recursively extract (title, text_content, has_images) across shapes, groups, and tables."""
+    title = ""
+    text_content = []
+    has_images = False
+
+    def visit(shape_iter):
+        nonlocal title, has_images
+        for shape in shape_iter:
+            if getattr(shape, "shape_type", None) == 13:  # MSO_SHAPE_TYPE.PICTURE
+                has_images = True
+
+            # Recurse into grouped shapes (MSO_SHAPE_TYPE.GROUP == 6)
+            sub_shapes = getattr(shape, "shapes", None)
+            if sub_shapes is not None and getattr(shape, "shape_type", None) == 6:
+                visit(sub_shapes)
+                continue
+
+            if getattr(shape, "has_table", False):
+                rows_text = []
+                for row in shape.table.rows:
+                    cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+                    if cells:
+                        rows_text.append(" | ".join(cells))
+                if rows_text:
+                    text_content.append("\n".join(rows_text))
+                continue
+
+            if getattr(shape, "has_text_frame", False):
+                text = shape.text_frame.text.strip()
+                if not text:
+                    continue
+                if not title and (getattr(shape, "shape_type", None) == 14 or getattr(shape, "is_placeholder", False)):
+                    try:
+                        pf = shape.placeholder_format
+                        if pf is not None and pf.idx == 0:
+                            title = text
+                            continue
+                    except (ValueError, AttributeError):
+                        pass
+                text_content.append(text)
+
+    visit(shapes)
+    if not title and text_content:
+        title = text_content.pop(0)
+    return title, text_content, has_images
+
+
 def extract_pptx_metadata(pptx_path, img_ext):
     """Extract text content, speaker notes, and layout info from each visible PPTX slide."""
     from pptx import Presentation
@@ -366,31 +435,7 @@ def extract_pptx_metadata(pptx_path, img_ext):
             continue
         visible_index += 1
         i = visible_index
-        title = ""
-        text_content = []
-        has_images = False
-
-        for shape in slide.shapes:
-            if shape.shape_type == 13:  # MSO_SHAPE_TYPE.PICTURE
-                has_images = True
-
-            if shape.has_text_frame:
-                text = shape.text_frame.text.strip()
-                if not text:
-                    continue
-                # MSO_SHAPE_TYPE.PLACEHOLDER == 14 (title placeholder has idx == 0)
-                if not title and (shape.shape_type == 14 or getattr(shape, "is_placeholder", False)):
-                    try:
-                        pf = shape.placeholder_format
-                        if pf is not None and pf.idx == 0:
-                            title = text
-                            continue
-                    except (ValueError, AttributeError):
-                        pass
-                text_content.append(text)
-
-        if not title and text_content:
-            title = text_content.pop(0)
+        title, text_content, has_images = collect_pptx_shapes(slide.shapes)
 
         speaker_notes = ""
         if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
@@ -432,9 +477,11 @@ def extract_from_pptx(pptx_path, output_dir, img_format, dpi, notes_map):
 
     print(f"Exporting PPTX slide images ({ext}, {dpi} DPI) to {slides_dir}/...", file=sys.stderr)
     with tempfile.TemporaryDirectory() as tmpdir:
+        lo_profile = os.path.join(tmpdir, "lo-profile")
         result = subprocess.run(
             [
                 soffice,
+                f"-env:UserInstallation=file://{lo_profile}",
                 "--headless",
                 "--convert-to", "pdf",
                 "--outdir", tmpdir,
