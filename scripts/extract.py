@@ -85,10 +85,16 @@ def parse_markdown_notes(notes_path):
         flush()
         return by_slide
 
-    # Fallback: split on horizontal rule separators (---)
-    blocks = [b.strip() for b in re.split(r"(?m)^\s*---\s*$", content) if b.strip()]
-    for idx, block in enumerate(blocks, 1):
-        by_slide[idx] = ("", block)
+    # Fallback: strip optional leading YAML frontmatter, then split on '---' preserving empty slides
+    stripped = re.sub(r"\A---\s*\n.*?\n---\s*(?:\n|\Z)", "", content, count=1, flags=re.DOTALL)
+    raw_blocks = re.split(r"(?m)^\s*---\s*$", stripped)
+    # Ignore a single empty trailing block caused by a final '---' line
+    if len(raw_blocks) > 1 and not raw_blocks[-1].strip():
+        raw_blocks.pop()
+    for idx, block in enumerate(raw_blocks, 1):
+        cleaned = block.strip()
+        if cleaned:
+            by_slide[idx] = ("", cleaned)
     return by_slide
 
 
@@ -339,14 +345,27 @@ def extract_from_pdf(pdf_path, output_dir, img_format, dpi, notes_map):
     }
 
 
+def is_slide_hidden(slide):
+    """Return True if a python-pptx slide is marked hidden (show="0"), which LibreOffice skips."""
+    element = getattr(slide, "_element", None)
+    if element is None:
+        return False
+    return str(element.get("show", "1")).lower() in ("0", "false")
+
+
 def extract_pptx_metadata(pptx_path, img_ext):
-    """Extract text content, speaker notes, and layout info from each PPTX slide."""
+    """Extract text content, speaker notes, and layout info from each visible PPTX slide."""
     from pptx import Presentation
 
     prs = Presentation(pptx_path)
     slides = []
+    visible_index = 0
 
-    for i, slide in enumerate(prs.slides, 1):
+    for slide in prs.slides:
+        if is_slide_hidden(slide):
+            continue
+        visible_index += 1
+        i = visible_index
         title = ""
         text_content = []
         has_images = False

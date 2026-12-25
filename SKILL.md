@@ -1,6 +1,6 @@
 ---
 name: scrollytelling-generator
-description: Convert presentation decks (slide images, PDFs, or PPTX) into editorial scrollytelling essays — standalone HTML or Astro pages — with intentional narrative pacing, visual beats, dark/light themes, and modern scroll motion. Use when turning a slide deck, conference talk, or Keynote/PowerPoint/Google Slides presentation into a scrollytelling webpage, interactive essay, or storyboard.
+description: Convert presentation decks (slide images, PDFs, or PPTX) into editorial scrollytelling essays — standalone HTML pages — with intentional narrative pacing, visual beats, dark/light themes, and modern scroll motion. Use when turning a slide deck, conference talk, or Keynote/PowerPoint/Google Slides presentation into a scrollytelling webpage, interactive essay, or storyboard.
 metadata:
   version: "2.0.0"
   author: "Lilach Manheim Laurio"
@@ -22,14 +22,14 @@ All paths below are relative to `<skill-dir>` (this skill's install directory). 
 │   ├── discover-subagent-prompt.md  # Discover prompt (subagent or batched fallback)
 │   ├── beat-types.md                # 11 canonical beat types + editorial anti-patterns
 │   ├── storyboard-spec.md           # #beats-data + #design-system JSON specifications
-│   ├── build-guide.md               # Themes, 4 aesthetic presets, build.py CLI & Astro mode
+│   ├── build-guide.md               # Themes, 4 aesthetic presets & build.py CLI
 │   └── quality-check.md             # Post-build structural & editorial review checklist
 ├── templates/
 │   ├── storyboard-scaffold.html     # Interactive browser storyboard editor
 │   └── base-scaffold.html           # Dark/light standalone HTML/CSS/JS shell
 ├── scripts/                         # Run only — do not read into context
 │   ├── extract.py                   # Optional 3-mode extractor (images / PDF / PPTX)
-│   └── build.py                     # Deterministic HTML & Astro builder + validator
+│   └── build.py                     # Deterministic HTML builder + validator
 └── setup.sh                         # Optional dependency checker/installer
 ```
 
@@ -49,7 +49,7 @@ Open with a brief, welcoming 2–3 line greeting naming the detected state and n
 | Discovered | `discover-analysis.md` exists, no `explore-test.html` | Explore |
 | Explored | `explore-test.html` exists, no `storyboard.html` | Storyboard |
 | Storyboarded | `storyboard.html` exists, no output build | Build |
-| Built | `scrollytelling.html` (or `.astro`) exists | Review / iterate |
+| Built | `scrollytelling.html` exists | Review / iterate |
 
 If artifacts exist for a different source deck, treat as Fresh. Confirm the source and phase before proceeding.
 
@@ -97,7 +97,7 @@ If artifacts exist for a different source deck, treat as Fresh. Confirm the sour
 
 ## Phase 4: Build
 
-**Goal:** Validate and assemble production standalone HTML (or an Astro page) from `storyboard.html`, then run an editorial QA pass.
+**Goal:** Validate and assemble production standalone HTML from `storyboard.html`, then run an editorial QA pass.
 
 1. **Read `references/build-guide.md`** and confirm all beats are `"confirmed"` and `#design-system` reflects the approved palette, typography, polarity (`dark`/`light`), and header settings.
 2. **Validate first:**
@@ -106,16 +106,9 @@ If artifacts exist for a different source deck, treat as Fresh. Confirm the sour
    ```
    Resolve any reported errors (missing slides, invalid types, broken JSON) before building.
 3. **Build output:**
-   - *Standalone HTML (default — reads `#design-system` directly from `storyboard.html`):*
-     ```bash
-     python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.html
-     ```
-     (Escape hatch: if structural HTML/CSS customization is needed beyond design tokens, copy `<skill-dir>/templates/base-scaffold.html` to the project directory and pass `--scaffold base-scaffold-custom.html`.)
-   - *Astro page (optional):*
-     ```bash
-     python3 <skill-dir>/scripts/build.py storyboard.html --format astro --output talk.astro \
-       --layout-import "../../layouts/ScrollytellingLayout.astro" \
-       --slides-import "../../assets/slides/my-talk"
-     ```
+   ```bash
+   python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.html
+   ```
+   *(Escape hatch: if structural HTML/CSS customization is needed beyond design tokens, copy `<skill-dir>/templates/base-scaffold.html` to the project directory and pass `--scaffold base-scaffold-custom.html`.)*
 4. **Quality review:** Read `references/quality-check.md` and run every check against the built file. Present results in a brief status table plus two lists: **"Can fix now"** and **"Needs your input"**.
 5. **Iterate & ship:** Fix copy or layout in `storyboard.html` (or design tokens in `#design-system`) and re-run `build.py`. Confirm the finished piece with the user.

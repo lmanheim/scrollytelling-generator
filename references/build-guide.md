@@ -160,7 +160,7 @@ python3 <skill-dir>/scripts/build.py storyboard.html --validate
 
 Checks all 11 beat types, slide counts, slide files on disk (auto-detecting `.png`/`.jpg`/`.jpeg`/`.webp` or reading `slides-data.json`), alt text arrays, `#design-system` validity, consecutive beat-type runs, and unconfirmed beats.
 
-### 2. Build standalone HTML (default)
+### 2. Build standalone HTML
 
 ```bash
 python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.html
@@ -168,25 +168,10 @@ python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.htm
 
 Produces one self-contained HTML file with zero runtime dependencies, referencing relative `slides/` images.
 
-**Custom scaffold escape hatch:** If a project needs custom HTML structure or CSS rules beyond `#design-system` tokens, copy `<skill-dir>/templates/base-scaffold.html` into the project directory, edit the copy, and pass `--scaffold`:
+**Custom scaffold escape hatch:** If a project needs custom HTML structure or CSS rules beyond `#design-system` tokens, copy `<skill-dir>/templates/base-scaffold.html` into the project directory, edit the copy, and pass `--scaffold` (`#design-system` tokens still apply to any matching markers):
 
 ```bash
 python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.html --scaffold base-scaffold-custom.html
 ```
 
-### 3. Build an Astro page (`--format astro`)
-
-Generates a clean `.astro` page importing `{ Picture } from 'astro:assets'`, `ScrollytellingLayout`, and unique sorted `slideNNN` image assets:
-
-```bash
-python3 <skill-dir>/scripts/build.py storyboard.html \
-  --format astro \
-  --output src/pages/talks/my-talk.astro \
-  --title "My Talk Title" \
-  --description "One-sentence summary for meta tags." \
-  --layout-import "../../layouts/ScrollytellingLayout.astro" \
-  --slides-import "../../assets/slides/my-talk" \
-  --slide-ext png
-```
-
-Optional overrides (`--title`, `--description`, `--slide-ext`) work in both `html` and `astro` modes.
+Optional overrides (`--title`, `--description`, `--slide-ext`) override values from `#design-system`.

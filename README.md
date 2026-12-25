@@ -1,115 +1,122 @@
 # Scrollytelling generator
 
-An open [Agent Skill](https://agentskills.io) that transforms presentation decks into editorial scrollytelling essays — standalone HTML or Astro pages — with intentional narrative pacing, dark or light visual design systems, frosted glass overlays, pill-synced scroll crossfades, and accessible modern motion.
+Turn a presentation deck (slide images, PDF, or PowerPoint) into a standalone, interactive scrollytelling webpage — using any AI coding agent that supports the open [Agent Skills](https://agentskills.io) standard.
 
-> **Live Demo:** [Designing dashboard layouts with a structure-first approach](https://lmanheim.github.io/talks/structure-first-design/) — a 25-slide conference talk transformed into an editorial scrollytelling essay.
+**[View a live example →](https://lmanheim.github.io/talks/structure-first-design/)** *(a 25-slide conference talk transformed into a scrollytelling essay)*
 
-## Why this exists
+![Finished scrollytelling output showing a slide with a dismissible frosted glass commentary overlay](assets/preview-output.png)
 
-Slide decks trap narrative in presenter notes and linear clicks. `scrollytelling-generator` pairs LLM editorial judgment with a deterministic Python builder so your talk becomes a crafted reading experience rather than a slide viewer:
+## Quick start (2 minutes)
 
-- **Decoupled input contract:** Start from a plain folder of exported slide images (`.png`, `.jpg`, `.webp` — zero dependencies!), a `.pdf` deck (needs only `poppler`), a `.pptx` deck, or your agent's own built-in PPTX/PDF skill. No LibreOffice required unless converting `.pptx` directly.
-- **Dark & light visual flexibility:** Full semantic CSS tokens (`mode: "dark" | "light"`, `frameStyle: "elevated" | "hairline" | "flat"`, `color-mix()` frosted glass and hairlines) with four starter aesthetic presets across dark cinema, deep plum, warm paper, and Swiss minimal.
-- **11 canonical beat types:** `text-only`, `dramatic`, `brief`, `slide`, `cinematic`, `slide-overlay` (bottom-docked frosted glass commentary with accessible hide/show toggle), `crossfade` (scroll-scrubbed comparison with clickable Before/After pills and sequential captions), `triptych`, `split-side`, `stacked`, and `break`.
-- **Single-source-of-truth storyboard:** `storyboard.html` embeds both `#design-system` and `#beats-data` JSON, renders a visual pacing rhythm strip + design-system swatches in the browser, supports inline editing with clean File System Access saving, and feeds `scripts/build.py` directly.
-- **Standalone HTML or Astro output:** Emit a zero-dependency single HTML file by default, or pass `--format astro` to generate a clean Astro page with `<Picture />` AVIF/WebP imports.
-
-## The four phases
-
-1. **Discover** — Inspects slide visuals and optional notes (isolated in a subagent when supported) and writes `discover-analysis.md` with a per-slide visual reference table.
-2. **Explore** — Establishes the visual design system (surface polarity, typography, palette) first, then maps representative slides to beat types in `explore-test.html`.
-3. **Storyboard** — Builds `storyboard.html` with `#design-system` + `#beats-data` JSON, pacing rhythm strip, and concise editorial rationales you can edit in the browser.
-4. **Build** — Validates with `scripts/build.py --validate`, assembles standalone HTML or an Astro page, and runs an editorial + accessibility quality check.
-
-## Installation
-
-Works with any coding agent that supports the Agent Skills standard (Antigravity, Cursor, Codex, Claude Code, etc.).
+### 1. Install the skill
 
 ```bash
-# Antigravity / Cursor / Codex (shared open skills path)
+# Shared Agent Skills path (Antigravity, Cursor, Codex, etc.)
 git clone https://github.com/lmanheim/scrollytelling-generator.git \
   ~/.agents/skills/scrollytelling-generator
 
 # Claude Code
 git clone https://github.com/lmanheim/scrollytelling-generator.git \
   ~/.claude/skills/scrollytelling-generator
-
-# Optional: check dependencies / install python-pptx venv (only needed for direct .pptx extraction)
-cd <skill-dir> && ./setup.sh
 ```
 
-Invoke the skill in your agent (for example `/scrollytelling-generator` or by asking your agent to turn a slide folder, PDF, or PPTX into a scrollytelling essay).
+### 2. Run it on your slides
 
-## Input & CLI quick reference
+Put your slide images (exported from Keynote, PowerPoint, Google Slides, or Figma), a `.pdf` deck, or a `.pptx` file in a project folder, open your agent in that folder, and prompt:
 
-### Optional extraction (`scripts/extract.py`)
+> *"Use `scrollytelling-generator` to turn `my-talk.pdf` (or `./slides/`) into a scrollytelling webpage."*
 
-You can skip `extract.py` completely by exporting slide PNGs/JPGs from Keynote, PowerPoint, Google Slides, or Figma into `slides/`. Or let `extract.py` auto-detect your source:
+No extra setup is needed if you start from exported slide images.
+
+## How it works
+
+The skill guides you through four short checkpoints so you stay in control of the story and visual style:
+
+1. **Discover** — Reads your slides (and optional speaker notes), maps the narrative arc, and asks how you want the piece to sound.
+2. **Explore** — Proposes 2–3 visual directions (dark or light themes, typography, palette) and builds a quick proof-of-concept page before committing to the full deck.
+3. **Storyboard** — Generates an interactive `storyboard.html` you can open in your browser to review pacing, edit copy inline, and approve every beat.
+4. **Build** — Assembles a single, zero-dependency `scrollytelling.html` file with accessible scroll motion, keyboard navigation, and reduced-motion support, then runs a final quality check.
+
+![Interactive browser storyboard showing design tokens, pacing rhythm bar, and editable beat cards](assets/preview-storyboard.png)
+
+## Supported inputs
+
+| Source | Extra tools needed | Notes |
+|---|---|---|
+| **Folder of slide images** (`.png`, `.jpg`, `.webp`) | None *(Python 3 only)* | Fastest path — export images directly from Keynote, PowerPoint, Google Slides, or Figma. |
+| **PDF deck** (`.pdf`) | `poppler` (`pdftoppm`, `pdftotext`) | Install via `brew install poppler` (macOS) or `sudo apt install poppler-utils` (Linux). |
+| **PowerPoint deck** (`.pptx`) | LibreOffice + `poppler` + `python-pptx` | Run `./setup.sh` inside the skill folder to check/install `python-pptx` into a local venv. |
+
+Optional speaker notes can be passed as a plain Markdown file (`--notes notes.md`) or read straight from `.pptx` notes.
+
+---
+
+<details>
+<summary><strong>Manual CLI reference, tests &amp; project structure</strong></summary>
+
+### Optional slide extraction (`scripts/extract.py`)
+
+Run from your project directory (not inside the skill install directory):
 
 ```bash
-# 1. Image folder (Python stdlib only — zero external dependencies)
-python3 scripts/extract.py path/to/slides/ --notes speaker-notes.md --output-dir .
+# Image folder (Python stdlib only)
+python3 <skill-dir>/scripts/extract.py ./exported-slides --notes notes.md --output-dir .
 
-# 2. PDF deck (requires only poppler: pdftoppm / pdftotext)
-python3 scripts/extract.py deck.pdf --format png --dpi 150 --output-dir .
+# PDF deck
+python3 <skill-dir>/scripts/extract.py deck.pdf --format png --dpi 150 --output-dir .
 
-# 3. PPTX deck (requires LibreOffice + python-pptx + poppler)
-scripts/.venv/bin/python3 scripts/extract.py deck.pptx --format png --dpi 150 --output-dir .
+# PPTX deck
+<skill-dir>/scripts/.venv/bin/python3 <skill-dir>/scripts/extract.py deck.pptx --output-dir .
 ```
 
-### Validation & building (`scripts/build.py`)
+### Validation &amp; HTML build (`scripts/build.py`)
 
 ```bash
-# Validate beat types, slide files, alt text, and design-system JSON
-python3 scripts/build.py storyboard.html --validate
+# Validate beat structure, slide files, alt text, and design tokens
+python3 <skill-dir>/scripts/build.py storyboard.html --validate
 
-# Build standalone HTML (default — reads #design-system directly from storyboard.html)
-python3 scripts/build.py storyboard.html --output scrollytelling.html
+# Build standalone HTML
+python3 <skill-dir>/scripts/build.py storyboard.html --output scrollytelling.html
 
-# Build an Astro page targeting ScrollytellingLayout
-python3 scripts/build.py storyboard.html --format astro --output talk.astro \
-  --title "Structure-First Dashboard Design" \
-  --layout-import "../../layouts/ScrollytellingLayout.astro" \
-  --slides-import "../../assets/slides/my-talk"
+# Optional: build with a customized local copy of templates/base-scaffold.html
+python3 <skill-dir>/scripts/build.py storyboard.html --scaffold custom-scaffold.html --output scrollytelling.html
 ```
 
-## Requirements
+### Script regression tests
 
-- **Required:** Python 3.8+ (sufficient for image-folder indexing, validation, and standalone HTML / Astro builds — zero third-party Python packages needed).
-- **Optional (PDF decks & multi-slide PPTX export):** `poppler` (`pdftoppm` + `pdftotext`)
-  ```bash
-  brew install poppler          # macOS
-  sudo apt install poppler-utils # Linux
-  ```
-- **Optional (direct `.pptx` conversion only):** LibreOffice + `python-pptx` (installed into `scripts/.venv/` by `./setup.sh`)
-  ```bash
-  brew install --cask libreoffice # macOS
-  sudo apt install libreoffice    # Linux
-  ```
+Zero-dependency stdlib tests covering the deterministic Python scripts:
 
-## Project structure
-
+```bash
+python3 -m unittest discover -s tests -v
 ```
+
+### Project structure
+
+```text
 scrollytelling-generator/
+├── SKILL.md                         # Skill workflow instructions
 ├── references/
-│   ├── input-contract.md            # Decoupled slide I/O contract
-│   ├── slides-data.schema.json      # Optional slides-data.json schema
+│   ├── input-contract.md            # Slide & notes input format
+│   ├── slides-data.schema.json      # Optional metadata schema
 │   ├── discover-subagent-prompt.md  # Discover analysis prompt
-│   ├── beat-types.md                # 11 canonical beat types + anti-patterns
-│   ├── storyboard-spec.md           # #design-system & #beats-data specs
-│   ├── build-guide.md               # Dark/light presets, tokens & CLI guide
-│   └── quality-check.md             # Post-build structural & editorial QA
+│   ├── beat-types.md                # 11 layout beat types & anti-patterns
+│   ├── storyboard-spec.md           # Storyboard data specifications
+│   ├── build-guide.md               # Starter presets, tokens & CLI guide
+│   └── quality-check.md             # Post-build QA checklist
 ├── templates/
-│   ├── storyboard-scaffold.html     # Interactive browser storyboard editor
-│   └── base-scaffold.html           # Dark/light standalone HTML/CSS/JS shell
+│   ├── storyboard-scaffold.html     # Browser storyboard review & editing UI
+│   └── base-scaffold.html           # Dark/light standalone HTML shell
 ├── scripts/
-│   ├── extract.py                   # 3-mode slide extractor (images/PDF/PPTX)
-│   └── build.py                     # HTML & Astro builder + validator
+│   ├── extract.py                   # 3-mode slide extractor (images / PDF / PPTX)
+│   └── build.py                     # Validator & standalone HTML builder
+├── tests/
+│   └── test_scripts.py              # Script contract & edge-case tests
+├── assets/                          # README preview screenshots
 ├── setup.sh                         # Optional dependency checker/installer
-├── SKILL.md                         # Harness-agnostic skill instructions
-├── LICENSE                          # MIT License
-└── README.md
+└── LICENSE                          # MIT License
 ```
+
+</details>
 
 ## License
 

@@ -727,7 +727,8 @@ function render() {
   BEATS.forEach(function(b, i) {
     const tm = TYPE_META[b.type] || { label: b.type || 'unknown', badge: 'badge-break', color: '#666' };
     const cls = b.type === 'break' ? 'rhythm-block is-break' : 'rhythm-block';
-    stripHTML += '<div class="' + cls + '" style="background:' + tm.color + '" title="' + (b.type === 'break' ? (b.section || 'Break') : '#' + (i + 1) + ' ' + tm.label) + '"></div>';
+    const title = b.type === 'break' ? (b.section || 'Break') : '#' + (i + 1) + ' ' + tm.label;
+    stripHTML += '<div class="' + cls + '" data-jump-beat="' + i + '" style="background:' + tm.color + '" title="' + escapeHTML(title) + '"></div>';
   });
   strip.innerHTML = stripHTML;
 
@@ -739,13 +740,13 @@ function render() {
   });
   legend.innerHTML = usedTypes.map(function(t) {
     const tm = TYPE_META[t] || { label: t, color: '#666' };
-    return '<span class="legend-item"><span class="legend-dot" style="background:' + tm.color + '"></span>' + tm.label + '</span>';
+    return '<span class="legend-item"><span class="legend-dot" style="background:' + tm.color + '"></span>' + escapeHTML(tm.label) + '</span>';
   }).join('');
 
   // Stats
   const contentBeats = BEATS.filter(function(b) { return b.type !== 'break'; });
-  const confirmedCount = BEATS.filter(function(b) { return b.status === 'confirmed'; }).length;
-  const proposedCount = BEATS.filter(function(b) { return b.status === 'proposed' && b.type !== 'break'; }).length;
+  const confirmedCount = contentBeats.filter(function(b) { return b.status === 'confirmed'; }).length;
+  const proposedCount = contentBeats.filter(function(b) { return b.status === 'proposed'; }).length;
   const sections = [];
   const secSeen = {};
   BEATS.forEach(function(b) {
@@ -764,7 +765,7 @@ function render() {
   if (sections.length > 0) {
     navHTML += '<a href="#section-' + slugify(sections[0]) + '" class="nav-l1">Sections</a>';
     navHTML += sections.map(function(sec) {
-      return '<a href="#section-' + slugify(sec) + '" class="nav-l2">' + sec + '</a>';
+      return '<a href="#section-' + slugify(sec) + '" class="nav-l2">' + escapeHTML(sec) + '</a>';
     }).join('');
   }
   nav.innerHTML = navHTML;
@@ -779,10 +780,10 @@ function render() {
     if (sec !== currentSection) {
       currentSection = sec;
       const id = 'section-' + slugify(sec);
-      html += '<div class="section-divider" id="' + id + '">' +
+      html += '<div class="section-divider" id="' + id + '" data-break-index="' + i + '">' +
         '<div class="section-divider-line"></div>' +
-        '<span class="section-divider-num">' + (b.sn || '') + '</span>' +
-        '<span class="section-divider-label">' + sec + '</span>' +
+        '<span class="section-divider-num">' + escapeHTML(b.sn || '') + '</span>' +
+        '<span class="section-divider-label">' + escapeHTML(sec) + '</span>' +
         '<div class="section-divider-line"></div>' +
         '</div>';
       if (b.type === 'break') return;
@@ -792,27 +793,27 @@ function render() {
 
     beatNum++;
     const tm = TYPE_META[b.type] || { label: b.type || 'unknown', badge: 'badge-break', color: '#666' };
-    const statusCls = b.status || 'proposed';
+    const statusCls = b.status === 'confirmed' ? 'confirmed' : 'proposed';
     const slides = Array.isArray(b.slides) ? b.slides : [];
 
     let thumbHTML = '';
     const isTextBeat = (b.type === 'text-only' || b.type === 'dramatic' || b.type === 'brief');
 
     if (isTextBeat) {
-      const preview = b.headline ? b.headline.replace(/<[^>]+>/g, '') : '...';
+      const preview = b.headline ? String(b.headline).replace(/<[^>]+>/g, '') : '...';
       const trimmed = preview.length > 60 ? preview.substring(0, 60) + '\u2026' : preview;
-      thumbHTML = '<div class="beat-text-placeholder"><span>' + trimmed + '</span></div>';
+      thumbHTML = '<div class="beat-text-placeholder"><span>' + escapeHTML(trimmed) + '</span></div>';
     } else if (slides.length === 1) {
-      thumbHTML = '<div class="beat-thumb"><img src="' + s(slides[0]) + '" alt="Slide ' + slides[0] + '" loading="lazy"></div>';
+      thumbHTML = '<div class="beat-thumb"><img src="' + escapeHTML(s(slides[0])) + '" alt="Slide ' + escapeHTML(slides[0]) + '" loading="lazy"></div>';
     } else if (slides.length > 1) {
       thumbHTML = '<div class="beat-thumb-multi">' + slides.map(function(sl) {
-        return '<div class="beat-thumb"><img src="' + s(sl) + '" alt="Slide ' + sl + '" loading="lazy"></div>';
+        return '<div class="beat-thumb"><img src="' + escapeHTML(s(sl)) + '" alt="Slide ' + escapeHTML(sl) + '" loading="lazy"></div>';
       }).join('') + '</div>';
     }
 
     let contentHTML = '';
     if (b.label) {
-      contentHTML += '<div class="beat-label-preview">' + b.label + '</div>';
+      contentHTML += '<div class="beat-label-preview">' + escapeHTML(b.label) + '</div>';
     }
     if (b.headline) {
       contentHTML += '<div class="beat-headline" contenteditable="true" data-field="headline" data-beat="' + i + '">' + b.headline + '</div>';
@@ -831,9 +832,9 @@ function render() {
     html += '<div class="beat-card ' + statusCls + '" data-beat-index="' + i + '">' +
       '<div class="beat-header">' +
         '<span class="beat-num">' + beatNum + '</span>' +
-        '<span class="badge ' + tm.badge + '">' + tm.label + '</span>' +
-        (slidesRef ? '<span class="beat-slides-ref">' + slidesRef + '</span>' : '') +
-        '<span class="beat-status ' + statusCls + '">' + statusCls + '</span>' +
+        '<span class="badge ' + tm.badge + '">' + escapeHTML(tm.label) + '</span>' +
+        (slidesRef ? '<span class="beat-slides-ref">' + escapeHTML(slidesRef) + '</span>' : '') +
+        '<span class="beat-status ' + statusCls + '">' + escapeHTML(statusCls) + '</span>' +
       '</div>' +
       '<div class="beat-body">' +
         thumbHTML +
@@ -846,6 +847,16 @@ function render() {
 }
 
 render();
+
+document.getElementById('rhythmStrip').addEventListener('click', function(e) {
+  const block = e.target.closest('[data-jump-beat]');
+  if (!block) return;
+  const idx = block.getAttribute('data-jump-beat');
+  const target =
+    document.querySelector('.beat-card[data-beat-index="' + idx + '"]') ||
+    document.querySelector('.section-divider[data-break-index="' + idx + '"]');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 
 // ── Edit tracking ──
 
@@ -863,11 +874,16 @@ document.addEventListener('blur', function(e) {
   let newValue;
   if (field === 'body') {
     newValue = el.innerHTML
+      .replace(/<\/(div|p)>/gi, '\n')
+      .replace(/<(div|p)[^>]*>/gi, '\n')
       .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/?p[^>]*>/gi, '')
+      .replace(/\n{2,}/g, '\n')
       .trim();
   } else {
-    newValue = el.innerHTML.trim();
+    newValue = el.innerHTML
+      .replace(/<\/?(div|p|br)[^>]*>/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   if (newValue === (beat[field] || '')) return;
@@ -904,17 +920,15 @@ function updateSaveBar() {
 let fileHandle = null;
 
 function getFileHTML() {
-  // Sync JSON into the live script tag
-  const jsonTag = document.getElementById('beats-data');
-  jsonTag.textContent = '\n' + JSON.stringify(BEATS, null, 2) + '\n';
-
-  // Serialize from a clean clone so transient edit badges / save bar are never saved to disk
+  // Serialize from a clean clone without live-rendered DOM or transient edit state
   const clone = document.documentElement.cloneNode(true);
-  clone.querySelectorAll('.beat-card.edited').forEach(function(card) {
-    card.classList.remove('edited');
-  });
-  clone.querySelectorAll('.edited-badge').forEach(function(badge) {
-    badge.remove();
+  const cloneJson = clone.querySelector('#beats-data');
+  if (cloneJson) {
+    cloneJson.textContent = '\n' + JSON.stringify(BEATS, null, 2).replace(/<\/script/gi, '<\\/script') + '\n';
+  }
+  ['#nav-design-system', '#rhythmStrip', '#legend', '#stats', '#beatsContainer', '#sectionNav'].forEach(function(sel) {
+    const node = clone.querySelector(sel);
+    if (node) node.innerHTML = '';
   });
   const cloneBar = clone.querySelector('#saveBar');
   if (cloneBar) cloneBar.classList.remove('visible');
