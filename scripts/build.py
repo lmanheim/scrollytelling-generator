@@ -627,19 +627,22 @@ def build_header_html(design_system, page_title):
     else:
         brand_el = f'<span class="talk-header__brand">{esc(brand_title)}</span>'
 
-    nav_inner = ""
     if back_label and back_href:
-        nav_inner = (
-            f'\n        <a class="talk-header__back" href="{esc(back_href)}">'
-            f'<span aria-hidden="true">&larr;</span> {esc(back_label)}</a>\n      '
+        trailing_el = (
+            '      <nav aria-label="Story navigation">\n'
+            f'        <a class="talk-header__back" href="{esc(back_href)}">'
+            f'<span aria-hidden="true">&larr;</span> {esc(back_label)}</a>\n'
+            '      </nav>'
         )
+    else:
+        trailing_el = '      <div aria-hidden="true"></div>'
 
     return (
         '  <header class="talk-header">\n'
         '    <div class="talk-header__inner">\n'
         f'      {brand_el}\n'
         '      <div class="section-ind" id="sectionInd" aria-hidden="true"></div>\n'
-        f'      <nav aria-label="Story navigation">{nav_inner}</nav>\n'
+        f'{trailing_el}\n'
         '    </div>\n'
         '  </header>'
     )

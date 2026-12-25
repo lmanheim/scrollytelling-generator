@@ -81,7 +81,7 @@ If artifacts exist for a different source deck, treat as Fresh. Confirm the sour
 1. **Read `discover-analysis.md`**, `references/beat-types.md`, and `references/build-guide.md`.
 2. **Checkpoint A — Design system:** Ask whether the user has an existing design system to reuse. Otherwise, propose 2–3 genuinely distinct aesthetic directions — varying surface polarity (`dark` vs. `light`), typography pairings, accent palette, and `frameStyle` (`elevated`, `hairline`, or `flat`) from `references/build-guide.md`. Confirm direction before mapping slides.
 3. **Selective visual mapping:** Read only the 8–10 candidate slide images flagged in `discover-analysis.md` and propose representative beat-type assignments with concise reasoning.
-4. **Checkpoint B — Proof-of-concept:** Build `explore-test.html` grouping similar beat types together so each layout pattern is easy to evaluate side-by-side. Iterate until the visual world and layout vocabulary feel right.
+4. **Checkpoint B — Proof-of-concept:** Populate a mini storyboard (or temporary `#beats-data` + `#design-system` copy of `templates/storyboard-scaffold.html`) grouping representative beat types side-by-side, and compile it into `explore-test.html` via `python3 <skill-dir>/scripts/build.py <mini-storyboard>.html --output explore-test.html` (never hand-write the HTML shell). Iterate until the visual world and layout vocabulary feel right.
 
 ## Phase 3: Storyboard
 

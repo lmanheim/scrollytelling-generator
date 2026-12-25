@@ -52,7 +52,8 @@ Save `{{PROJECT_DIR}}/discover-analysis.md` with these sections:
 4. **Key moments and structural features** — bookends, before/after pairs (`crossfade` candidates), parallel trios (`triptych` candidates), visual slides that need glass commentary (`slide-overlay`), dramatic peaks, and redundant/cuttable slides.
 5. **Slide type observations** — recurring visual patterns (title slides, diagrams, screenshots, typographic statements).
 6. **Slide count and content density per section**.
-7. **Visual reference notes** — one row for **every slide**, using the exact table format below.
+7. **Explore candidate slides (8–10 slides)** — explicitly flag 8–10 representative slide numbers (with a 1-line rationale each) for Phase 2 Explore to inspect visually: include the title/hero slide, 1–2 dense chart/diagram/overlay candidates, any key before/after pair (`crossfade`) or trio (`triptych`), a strong concept slide (`stacked` / `split-side`), and the closing slide.
+8. **Visual reference notes** — one row for **every slide**, using the exact table format below.
 
 ### Visual reference notes format
 

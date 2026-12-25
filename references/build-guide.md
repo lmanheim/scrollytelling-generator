@@ -20,6 +20,8 @@ All frosted glass bands, translucent header backdrops, hairlines, and elevation 
 | `--accent-ink` | High-contrast ink rendered *on top* of `--accent` fills (active pills, CTA hover, skip link) |
 | `--border` / `--shadow-color` | Hairline border and shadow base color |
 | `--font-display` / `--font-heading` / `--font-body` / `--font-eyebrow` | Typography roles |
+| `--font-display-weight` / `--font-heading-weight` | Display and section-heading weights (set `400` for single-weight serifs like `Instrument Serif` to avoid faux-bolding, `500`–`600` for geometric sans) |
+| `--em-style` | Emphasis `<em>` font style (`italic` for editorial serifs, `normal` for color-tinted sans accents) |
 | `--radius-frame` | Slide stage corner radius (default `8px`, `0px` under `frameStyle: "flat"`) |
 
 ---
@@ -49,7 +51,10 @@ Warm obsidian theater with muted brass accents and literary serifs — ideal for
     "--font-display": "'Instrument Serif', Georgia, serif",
     "--font-heading": "'Instrument Serif', Georgia, serif",
     "--font-body": "'Literata', Georgia, serif",
-    "--font-eyebrow": "'DM Mono', monospace"
+    "--font-eyebrow": "'DM Mono', monospace",
+    "--font-display-weight": "400",
+    "--font-heading-weight": "400",
+    "--em-style": "italic"
   }
 }
 ```
@@ -75,7 +80,10 @@ Contemporary conference-talk stage with crisp geometric headings and warm rose a
     "--font-display": "'Plus Jakarta Sans', sans-serif",
     "--font-heading": "'Plus Jakarta Sans', sans-serif",
     "--font-body": "'Source Sans 3', sans-serif",
-    "--font-eyebrow": "'Inter', sans-serif"
+    "--font-eyebrow": "'Inter', sans-serif",
+    "--font-display-weight": "600",
+    "--font-heading-weight": "600",
+    "--em-style": "normal"
   }
 }
 ```
@@ -101,7 +109,10 @@ Sunlit magazine essay aesthetic on warm rag paper with terracotta ink — ideal 
     "--font-display": "'Newsreader', Georgia, serif",
     "--font-heading": "'Newsreader', Georgia, serif",
     "--font-body": "'Source Serif 4', Georgia, serif",
-    "--font-eyebrow": "'IBM Plex Mono', monospace"
+    "--font-eyebrow": "'IBM Plex Mono', monospace",
+    "--font-display-weight": "500",
+    "--font-heading-weight": "600",
+    "--em-style": "italic"
   }
 }
 ```
@@ -128,7 +139,10 @@ Gallery-clean off-white grid with cobalt ink and hairline slide frames — ideal
     "--font-display": "'Space Grotesk', sans-serif",
     "--font-heading": "'Space Grotesk', sans-serif",
     "--font-body": "'IBM Plex Sans', sans-serif",
-    "--font-eyebrow": "'IBM Plex Mono', monospace"
+    "--font-eyebrow": "'IBM Plex Mono', monospace",
+    "--font-display-weight": "600",
+    "--font-heading-weight": "600",
+    "--em-style": "normal"
   }
 }
 ```
