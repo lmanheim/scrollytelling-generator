@@ -23,7 +23,7 @@ Run this checklist after building output with `scripts/build.py`. Present result
 `build.py --validate` handles structural schema checks and file paths. Verify in the built output:
 
 - [ ] No unreplaced placeholders (`Project Title`, `Section Name`, or `REPLACE` comments)
-- [ ] Single `<h1>` on Beat 0 followed by `<h2>` headings; semantic `<header>`, `<nav>`, `<main>`, `<section>`, and skip link present
+- [ ] Single `<h1>` on Beat 0 followed by `<h2>` headings; semantic `<header>`, `<main>`, `<section>` (plus `<nav>` when a back link is configured), and skip link present
 - [ ] `alt` text is descriptive and unique across `crossfade` pairs and `triptych` panels (not `"Slide 12"` or duplicated)
 - [ ] Beat 0 hero image uses `loading="eager" fetchpriority="high"`; subsequent slides use `loading="lazy"`
 - [ ] Reduced-motion (`prefers-reduced-motion: reduce`) and reduced-transparency (`prefers-reduced-transparency: reduce`) styles are intact

@@ -51,7 +51,7 @@ Answer these four questions in Explore before picking colors, fonts, or beat typ
 
 ### 6. `slide-overlay`
 **Function:** Keeps a visual slide large and front-and-center while delivering punchy editorial commentary in a bottom-docked frosted glass band — readable immediately, dismissible on demand.
-**Layout:** Crisp 16:9 stage frame with a full-width translucent frosted glass band (`backdrop-filter: blur(22px) saturate(180%)` + specular top hairline) anchored at the bottom, visible by default, paired with an accessible `Hide commentary` / `Show commentary` toggle pill underneath. Automatically degrades statically below the slide on viewports `<= 700px`, `prefers-reduced-motion: reduce`, and no-JS, and switches to an opaque theme surface under `prefers-reduced-transparency: reduce`.
+**Layout:** Crisp 16:9 stage frame with a full-width luminous off-white frosted glass band (`backdrop-filter: blur(24px) saturate(185%)` + specular top hairline and high-contrast dark ink) anchored at the bottom, visible by default, paired with an accessible `Hide commentary` / `Show commentary` toggle pill underneath. Automatically degrades statically below the slide on viewports `<= 700px`, `prefers-reduced-motion: reduce`, and no-JS, and switches to an opaque matching surface under `prefers-reduced-transparency: reduce`.
 **Use for:** Annotated UI/dashboard critiques, dense screenshots where commentary should stay tightly coupled to the visual, or high-impact callout slides where the reader may also want to inspect the unobstructed image.
 
 ### 7. `crossfade`

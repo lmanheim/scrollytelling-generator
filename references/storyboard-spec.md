@@ -35,7 +35,10 @@
     "--font-display": "'Plus Jakarta Sans', sans-serif",
     "--font-heading": "'Plus Jakarta Sans', sans-serif",
     "--font-body": "'Source Sans 3', sans-serif",
-    "--font-eyebrow": "'Inter', sans-serif"
+    "--font-eyebrow": "'Inter', sans-serif",
+    "--font-display-weight": "600",
+    "--font-heading-weight": "600",
+    "--em-style": "normal"
   }
 }
 ```
@@ -47,7 +50,7 @@
 | `aesthetic` | string | omitted | Short aesthetic rationale rendered in `storyboard.html`'s design-system header |
 | `mode` | `"dark"` \| `"light"` | `"dark"` | Sets `data-theme`, polarity-aware shadows, and frosted glass surface |
 | `frameStyle` | `"elevated"` \| `"hairline"` \| `"flat"` | `"elevated"` | Controls slide stage shadows, hairlines, and frame radius |
-| `header` | boolean \| object | `true` | Translucent fixed top bar with centered section indicator; set `false` for a minimal floating section pill |
+| `header` | boolean \| object | `true` | Translucent fixed top bar with a top-left section label below the brand; set `false` for a minimal floating top-left section label |
 | `brandTitle` | string | `title` | Left-aligned title inside the top header |
 | `brandHref` | string | omitted | Optional link URL for `brandTitle` |
 | `backLabel` / `backHref` | string | omitted | Optional right-aligned back link in the top header (e.g., `"Talks"` / `"/talks/"`) |
@@ -64,7 +67,7 @@ Valid values for `type` (11 canonical types):
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `section` | string | yes | Section label shown in the top bar (e.g., `"The problem"`, `"The grid"`) |
+| `section` | string | yes | Section label shown below the top bar (e.g., `"The problem"`, `"The grid"`) |
 | `sn` | string | yes | Section number in roman numerals (e.g., `"i"`, `"ii"`, `"iii"`) |
 | `type` | string | yes | One of the 11 canonical beat types above |
 | `slides` | number[] | yes | 1-based slide numbers (`[]` for text/break, 1 for slide/overlay/split/stacked, 2 for crossfade, 3 for triptych) |

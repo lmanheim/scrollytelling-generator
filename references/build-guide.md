@@ -13,11 +13,12 @@ All frosted glass bands, translucent header backdrops, hairlines, and elevation 
 | Token | Role |
 |---|---|
 | `--bg` | Primary page canvas |
-| `--bg-hero` | Opening hero backdrop (transitions smoothly into `--bg`) & dark-mode glass base |
-| `--surface` | Elevated surface & light-mode glass base |
+| `--bg-hero` | Opening hero backdrop (transitions smoothly into `--bg`) and translucent top-bar backdrop |
+| `--surface` | Elevated surface and light-mode overlay glass base |
 | `--text` / `--text-dim` / `--text-faint` | Primary, secondary, and muted ink (`--text-faint` must maintain >= 4.5:1 WCAG AA contrast) |
 | `--accent` / `--accent-light` | Primary accent and emphasis tint |
 | `--accent-ink` | High-contrast ink rendered *on top* of `--accent` fills (active pills, CTA hover, skip link) |
+| `--overlay-accent` | Optional dark-ink accent override for frosted `slide-overlay` labels and emphasis (auto-derived from `--accent` by default) |
 | `--border` / `--shadow-color` | Hairline border and shadow base color |
 | `--font-display` / `--font-heading` / `--font-body` / `--font-eyebrow` | Typography roles |
 | `--font-display-weight` / `--font-heading-weight` | Display and section-heading weights (set `400` for single-weight serifs like `Instrument Serif` to avoid faux-bolding, `500`–`600` for geometric sans) |
